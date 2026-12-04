@@ -1,0 +1,5 @@
+{
+  "place": "none",
+  "title": "Open links in VS Code",
+  "link_handlers": [{ "kind": "file", "pattern": "." }]
+}

@@ -1,1 +1,7 @@
-{ "place": "none", "overlay": { "kind": "popup", "frame": "none", "width": 2, "height": 2 } }
+{
+  "place": "none",
+  "overlay": { "kind": "popup", "frame": "none", "width": 2, "height": 2 },
+  "palette": [
+    { "title": "Open repository on GitHub", "command": "mod.open", "args": { "name": "open-github" }, "words": "gh browse repo herdr-open" }
+  ]
+}

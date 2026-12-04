@@ -1,16 +1,16 @@
 # herdr-mods
 
-Mods for the [Herdr](https://herdr.dev) desktop app (built against Herdr 0.1.18 on macOS).
+Mods for the [Herdr](https://herdr.dev) desktop app (built against Herdr 0.1.20 on macOS).
 
 | Mod | What it does |
 |---|---|
-| [`tab-namer`](mods/tab-namer) | Names a tab after the Claude Code session running in it (Claude's own task title, e.g. "Weekly dependency sweep"), and gives the tab back its default number when Claude exits. Never touches a name you gave a tab. |
 | [`spaces-folders`](mods/spaces-folders) | The Spaces list with folders: each `/` in a space's name is a folder (`work/api` is `api` inside `work`). Folders fold. |
 | [`agents-folders`](mods/agents-folders) | The Agents list, grouped into the same folders as `spaces-folders` in its "Grouped by space" view. |
 | [`artifacts`](mods/artifacts) | A side panel with your claude.ai artifacts as a thumbnail grid (dark screenshots in dark mode), with search. Clicking one opens it in a new browser window. |
 | [`tabs-artifacts`](mods/tabs-artifacts) | The tab bar with an **Artifacts** button that opens the `artifacts` panel. |
-| [`open-code`](mods/open-code), [`open-finder`](mods/open-finder), [`open-github`](mods/open-github) | Open the focused folder in VS Code, in Finder, or on GitHub, through [`bin/herdr-open`](bin/herdr-open). Folders on a remote Herdr machine open in VS Code over Remote-SSH. |
-| [`reviewer`](mods/reviewer) | [vytasgavelis/herdr-reviewer](https://github.com/vytasgavelis/herdr-reviewer) (commit `dce586d`) with local patches; see below. |
+| [`open-code`](mods/open-code), [`open-finder`](mods/open-finder), [`open-github`](mods/open-github) | Open the focused folder in VS Code, in Finder, or on GitHub, through [`bin/herdr-open`](bin/herdr-open). Folders on a remote Herdr machine open in VS Code over Remote-SSH. Also in the command palette. |
+| [`open-links`](mods/open-links) | ⌘-click on a file path in a terminal opens it in VS Code at its `:line:column`, also on a remote Herdr machine (over Remote-SSH). Folders, pictures, PDFs and the like still go to the Mac's default app. |
+| [`reviewer`](mods/reviewer) | [vytasgavelis/herdr-reviewer](https://github.com/vytasgavelis/herdr-reviewer) (0.6.0, commit `01e6d10`) with a Ruby highlighting patch; see below. |
 
 [`layouts/folders.json`](layouts/folders.json) is a copy of Herdr's `main` layout that uses all of the above.
 
@@ -26,7 +26,7 @@ Then pick the **folders** layout in Herdr (⌘⇧L cycles layouts). To use only 
 
 ### open-code / open-finder / open-github
 
-These run `~/bin/herdr-open`, so put the script there:
+These and `open-links` run `~/bin/herdr-open`, so put the script there:
 
 ```sh
 cp herdr-mods/bin/herdr-open ~/bin/ && chmod +x ~/bin/herdr-open
@@ -53,17 +53,11 @@ HOST_NAMES="myserver myserver.example.ts.net 10.0.0.5" # other names it's reache
 
 ### reviewer
 
-This is the Changes panel with syntax coloring and PR-style line comments that go to the space's agent. It's by Vytas Gavelis (MIT, see [LICENSE](mods/reviewer/LICENSE) and [THIRD-PARTY-NOTICES](mods/reviewer/THIRD-PARTY-NOTICES)). Patches here on top of upstream:
+This is the Changes panel with syntax coloring and PR-style line comments that go to the space's agent. It's by Vytas Gavelis (MIT, see [LICENSE](mods/reviewer/LICENSE) and [THIRD-PARTY-NOTICES](mods/reviewer/THIRD-PARTY-NOTICES)). The one patch here on top of upstream, in `highlight.js`: Ruby highlighting for extensionless Ruby files (Gemfile, Rakefile, …), `.erb`, symbols, `key:` labels, `@ivars`, `$globals` and regex literals.
 
-- Automatic git reads write nothing under `.git` (`--no-optional-locks`, no fsmonitor, no index refresh): [upstream issue #4](https://github.com/vytasgavelis/herdr-reviewer/issues/4).
-- With `diff.autoRefreshIndex=false`, `git diff --name-status` lists files whose timestamp changed but whose content didn't. Those rows are dropped.
-- Ruby highlighting: extensionless Ruby files (Gemfile, Rakefile, …), `.erb`, symbols, `key:` labels, `@ivars`, `$globals` and regex literals.
+### open-links
 
-## Tests
-
-```sh
-node mods/tab-namer/.test.mjs mods/tab-namer/main.js
-```
+`open-links` declares `link_handlers` in its `mod.json`, and Herdr adds it to your layout's `link_handlers` the first time it sees it (`layouts/folders.json` already lists it). It passes URLs on to Herdr.
 
 ## License
 

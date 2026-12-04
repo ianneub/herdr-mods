@@ -1,1 +1,7 @@
-{ "place": "none", "overlay": { "kind": "popup", "frame": "none", "width": 2, "height": 2 } }
+{
+  "place": "none",
+  "overlay": { "kind": "popup", "frame": "none", "width": 2, "height": 2 },
+  "palette": [
+    { "title": "Open folder in Finder", "command": "mod.open", "args": { "name": "open-finder" }, "words": "reveal files herdr-open" }
+  ]
+}

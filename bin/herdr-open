@@ -7,6 +7,11 @@
 # app's open-code/open-finder/open-github mods (its own Cmd+Shift+E/F/U) say
 # which folder, and which of its machines (`hc machine ls`) it is on.
 #
+# herdr-open code --file <path> [--line N] [--column N] [--machine <name>]:
+# the open-links mod (Cmd-click on a file path in a Herdr terminal) opens that
+# file in VS Code at that line, over Remote-SSH when it is on a machine. The
+# path is absolute, or starts with ~ (the machine's home).
+#
 # When the folder is on a server (a saved herdr machine, or, when one is
 # configured, an ssh pane or a Ghostty window ssh'd in and running herdr
 # there), it's the folder the server's herdr has focused: VS Code opens it
@@ -59,14 +64,24 @@ remote=
 dir=
 given= # the folder came as --dir
 machine=
+file=
+line=
+column=
 shift
 while [ $# -gt 0 ]; do
   case "$1" in
     --dir) given=1 dir=$2 && shift 2 ;;
     --machine) machine=$2 && shift 2 ;;
+    --file) given=1 file=$2 && shift 2 ;;
+    --line) line=$2 && shift 2 ;;
+    --column) column=$2 && shift 2 ;;
     *) fail "unknown argument $1" ;;
   esac
 done
+
+[ -z "$file" ] || [ "$ACTION" = code ] || fail "--file only goes with code"
+# VS Code's --goto spelling: path[:line[:column]].
+goto() { printf '%s%s%s' "$1" "${line:+:$line}" "${line:+${column:+:$column}}"; }
 
 server_herdr_dir() { # <ssh host>
   $SSH "$1" "$REMOTE_CWD" 2>>"$LOG" | first_line
@@ -80,11 +95,23 @@ server_herdr_dir() { # <ssh host>
 #   the key through to those panes, so its own binding can't run there).
 # - Otherwise the local focused pane, carrying on as herdr would.
 if [ -n "$given" ]; then
-  log "$ACTION: herdr-app, dir=${dir:-home} machine=${machine:-none}"
+  log "$ACTION: herdr-app, ${file:+file=$file line=${line:-none} }dir=${dir:-home} machine=${machine:-none}"
   if [ -n "$machine" ]; then
     remote=$("$HC" machine ls --json 2>>"$LOG" | "$JQ" -r --arg n "$machine" '.machines[] | select(.name == $n) | .target')
     [ -n "$remote" ] || fail "unknown Herdr machine $machine"
+    if [ -n "$file" ]; then
+      case "$file" in
+        "~" | "~/"*) file=$($SSH "$remote" 'printf %s "$HOME"' 2>>"$LOG")${file#\~} ;;
+      esac
+      case "$file" in /*) ;; *) fail "not an absolute path on $machine: $file" ;; esac
+      "$CODE" --remote "ssh-remote+$remote" --goto "$(goto "$file")" >>"$LOG" 2>&1 || fail "VS Code failed to open $remote:$file"
+      exit 0
+    fi
     [ -n "$dir" ] || dir=$($SSH "$remote" pwd 2>>"$LOG")
+  elif [ -n "$file" ]; then
+    case "$file" in "~" | "~/"*) file=$HOME${file#\~} ;; esac
+    "$CODE" --goto "$(goto "$file")" >>"$LOG" 2>&1 || fail "VS Code failed to open $file"
+    exit 0
   else
     HERDR_ACTIVE_PANE_CWD=${dir:-$HOME}
   fi
