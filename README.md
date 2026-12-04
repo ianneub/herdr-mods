@@ -10,6 +10,7 @@ Mods for the [Herdr](https://herdr.dev) desktop app (built against Herdr 0.1.20 
 | [`open-code`](mods/open-code), [`open-finder`](mods/open-finder), [`open-github`](mods/open-github) | Open the focused folder in VS Code, in Finder, or on GitHub, through [`bin/herdr-open`](bin/herdr-open). Folders on a remote Herdr machine open in VS Code over Remote-SSH. Also in the command palette. |
 | [`open-links`](mods/open-links) | ⌘-click on a file path in a terminal opens it in VS Code at its `:line:column`, also on a remote Herdr machine (over Remote-SSH). Folders, pictures, PDFs and the like still go to the Mac's default app. |
 | [`picker-titles`](mods/picker-titles) | Herdr's Go to picker (⌘P) showing and searching unnamed tabs by their agent's title, as the tab bar does, instead of their number. A workaround for [herdr-app#1679](https://github.com/herdrdev/herdr-app/issues/1679); bind it with `"cmd-p": "mod.open:picker-titles"` in keys.json. |
+| [`toast-titles`](mods/toast-titles) | Herdr's notification toast, but an agent's "finished" / "needs you" toast names an unnamed tab by its agent's title instead of its number (`~ / Fix login` rather than `~ / 2`). The `folders` layout uses it via `"toast": "toast-titles"`. |
 | [`reviewer`](mods/reviewer) | [vytasgavelis/herdr-reviewer](https://github.com/vytasgavelis/herdr-reviewer) (0.6.0, commit `01e6d10`) with a Ruby highlighting patch; see below. |
 
 [`layouts/folders.json`](layouts/folders.json) is a copy of Herdr's `main` layout (0.1.20, the new look) that uses all of the above: the two clones above, the reviewer in place of Changes, an Artifacts panel, and `open-links` for ⌘-clicks.
@@ -61,4 +62,4 @@ This is the Changes panel with syntax coloring and PR-style line comments that g
 
 ## License
 
-Apache License 2.0 ([LICENSE](LICENSE)), except `mods/reviewer` (MIT). `sheet-side-folders`, `sheet-tabs-artifacts`, `picker-titles` and `reviewer` are modified copies of mods that ship with Herdr, which are Apache 2.0.
+Apache License 2.0 ([LICENSE](LICENSE)), except `mods/reviewer` (MIT). `sheet-side-folders`, `sheet-tabs-artifacts`, `picker-titles`, `toast-titles` and `reviewer` are modified copies of mods that ship with Herdr, which are Apache 2.0.

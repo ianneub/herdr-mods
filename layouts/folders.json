@@ -452,5 +452,6 @@
   ],
   "link_handlers": [
     "open-links"
-  ]
+  ],
+  "toast": "toast-titles"
 }
