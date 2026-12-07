@@ -28,12 +28,13 @@ function join(dir, p) {
   return `${dir.replace(/\/+$/, "")}/${p.replace(/^\.\//, "")}`;
 }
 
-// Claude Code and other TUIs break long lines with real newlines, so Herdr's
-// detection stops at the end of the row: "…/Quarterly Report" for a path that
-// goes on with "(final draft).pdf" on the next line. When a local path
-// doesn't exist and the clicked text ends its line, look for that line in the
-// terminal and try it joined with the start of the next line(s), keeping the
-// longest one that is a real file or folder.
+// Herdr's path detection (Ghostty's pattern) stops short of some real paths:
+// at a "(" ("…/Glass Elevation" for "…/Glass Elevation (draft).pdf"), and at
+// the end of a row when a program like Claude Code broke the line itself with
+// a newline (Herdr joins such lines only without a space at the break). When a
+// local path doesn't exist, find the clicked text in the terminal and try it
+// followed by the rest of its line and the next line or two, keeping the
+// longest candidate that is a real file or folder.
 const MAX_ROWS = 1024;
 
 function rowText(row) {
@@ -72,21 +73,33 @@ async function firstExisting(paths) {
   return r?.code === 0 && r.stdout ? r.stdout : null;
 }
 
+// Where a file name can end: before a non-word character, or at the end.
+function prefixes(text) {
+  const out = [];
+  for (let n = 1; n <= text.length; n++) if (n === text.length || !/[\w]/.test(text[n])) out.push(text.slice(0, n));
+  return out;
+}
+
 async function unwrap(raw, source) {
   const text = raw.trim();
   if (!text || !source.terminal) return null;
   const lines = recentLines(source.terminal);
-  for (let i = lines.length - 2; i >= 0; i--) {
-    if (!lines[i].trimEnd().endsWith(text)) continue;
+  const seen = new Set();
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const idx = lines[i].lastIndexOf(text);
+    if (idx < 0) continue;
+    const rest = lines[i].slice(idx + text.length).trimEnd();
+    if (seen.has(rest)) continue;
+    seen.add(rest);
     // A break at a space dropped that space; a long word broken mid-way didn't.
     const next = [lines[i + 1], lines[i + 2]].filter((l) => l !== undefined).map((l) => l.trim());
-    const tails = new Set();
+    const tails = new Set(prefixes(rest));
     for (const sep of [" ", ""]) {
-      for (let n = 1; n <= next[0].length; n++) tails.add(sep + next[0].slice(0, n));
-      if (next[1]) for (const sep2 of [" ", ""])
-        for (let n = 1; n <= next[1].length; n++) tails.add(sep + next[0] + sep2 + next[1].slice(0, n));
+      if (next[0]) for (const t of prefixes(rest + sep + next[0])) tails.add(t);
+      if (next[0] && next[1]) for (const sep2 of [" ", ""])
+        for (const t of prefixes(rest + sep + next[0] + sep2 + next[1])) tails.add(t);
     }
-    const cands = [...tails].map((t) => absolute(text + t, source.cwd)).filter(Boolean);
+    const cands = [...tails].filter((t) => t.trim()).map((t) => absolute(text + t, source.cwd)).filter(Boolean);
     cands.sort((a, b) => b.length - a.length);
     const found = await firstExisting(cands);
     if (found) return found;
