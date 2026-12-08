@@ -1,23 +1,24 @@
 # Herdr: make a shell show up in the sidebar's Agents list while a command runs.
 #
 # Herdr lists any terminal whose program reports a status over OSC 7501
-# (ESC ] 7501 ; state=<s>:app=<a> BEL). This reports:
-#   command starts            -> state=working  (spinner in the Agents list / space)
-#   it ends after >= N sec    -> state=done     (Herdr's "finished" mark + toast if you weren't looking)
-#   it ends sooner            -> state=clear    (the shell drops out of the Agents list again)
-# and sets the terminal title to the command while it runs (kept after a "done"),
-# so the Agents list and tab say what it is.
+# (ESC ] 7501 ; state=<s>:app=<a> BEL). This reports state=working when a
+# command starts and sets the terminal title to it, so the Agents list and the
+# tab say what is running. At the prompt it sends state=clear and an empty title,
+# and the shell leaves the list.
+#
+# There is no "done": Herdr's core (0.1.23) clears a tab shell's own status
+# whenever the shell is back at its prompt, so a done report, even one sent a
+# second later, is wiped within half a second. (A shell started some other way,
+# e.g. `bash --rcfile x -i`, isn't treated as the tab's shell and keeps it.)
 #
 # Interactive programs (editors, pagers, ssh, REPLs, agents) are skipped: they'd
 # otherwise sit at "working" the whole time you use them.
 #
-# Source after starship/mise in ~/.bashrc. Tunables (set before sourcing):
-#   HERDR_SHELL_DONE_AFTER   seconds before a finished command reports "done" (default 10)
-#   HERDR_SHELL_IGNORE       extra command names to skip, space-separated
+# Source after starship/mise in ~/.bashrc. Set HERDR_SHELL_IGNORE (extra command
+# names to skip, space-separated) before sourcing it.
 
 [[ $- == *i* && -n ${HC_TERMINAL_ID-} ]] || return 0
 
-: "${HERDR_SHELL_DONE_AFTER:=10}"
 __herdr_ignore=" claude codex pi opencode cursor-agent hc herdr herdr-app
   vi vim nvim nano emacs micro hx code less more most man bat tig lazygit
   ssh mosh et autossh tmux screen zellij top htop btop watch
@@ -54,19 +55,13 @@ __herdr_preexec() {
 }
 
 __herdr_precmd() {
-  local cmd t0=${__herdr_t0-}
+  [[ -n ${__herdr_t0-} ]] || return 0   # no command ran (empty line, ctrl-c)
   __herdr_t0=
-  [[ -n $t0 ]] || return 0
-  cmd=$(__herdr_cmd)
-  [[ -n $cmd ]] || return 0
-  if (( EPOCHSECONDS - t0 >= HERDR_SHELL_DONE_AFTER )); then
-    printf '\e]7501;state=done:app=shell\a'   # keep the title: the list shows what finished
-  else
-    printf '\e]7501;state=clear\a\e]2;\a'
-  fi
+  [[ -n $(__herdr_cmd) ]] || return 0   # a skipped program: nothing was reported
+  printf '\e]7501;state=clear\a\e]2;\a'
 }
 
-# Record the start time in the shell itself (an arithmetic expansion that prints
-# nothing, the trick starship uses), then emit the report from a subshell.
+# Mark that a command ran, in the shell itself (an arithmetic expansion that
+# prints nothing, the trick starship uses), then emit the report from a subshell.
 PS0='${__herdr_t0:$((__herdr_t0=EPOCHSECONDS,0)):0}$(__herdr_preexec)'"${PS0-}"
 PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND; }__herdr_precmd"
